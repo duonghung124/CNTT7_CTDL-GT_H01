@@ -33,38 +33,62 @@ class LichSua:
         self._lich_su = ArrayStack()   # các thao tác đã làm, thao tác gần nhất ở đỉnh
         self._lam_lai = ArrayStack()   # Mục 4.4: các thao tác vừa hoàn tác, chờ làm lại
 
+    def _xoa_lam_lai(self):
+        while not self._lam_lai.is_empty():
+            self._lam_lai.pop()
+
     def dat_sua(self, ma_phieu):
         """Có sẵn phần đặt lịch (làm mẫu cho Mục 4.3): thêm mã phiếu sửa vào cuối danh sách, ghi ("dat", ma_phieu).
         Dòng HOAN_THIEN bên dưới thuộc Mục 4.4: xoá hết các thao tác đang chờ làm lại."""
         self.ds_sua.append(ma_phieu)
         self._lich_su.push(("dat", ma_phieu))
-        # HOAN_THIEN (Mục 4.4)
-        while not self._lam_lai.is_empty():
-            self._lam_lai.pop()
+        self._xoa_lam_lai()
 
     def huy_sua(self, ma_phieu):
         """Huỷ lần xuất hiện đầu tiên của ma_phieu, ghi ("huy", ma_phieu, vi_tri), trả True.
         Không có thì trả False, không ghi gì.
         Mục 4.4: huỷ thành công thì xoá hết các thao tác đang chờ làm lại."""
-        # HOAN_THIEN
-        if ma_phieu not in self.ds_sua:
-            return False
-        vi_tri = self.ds_sua.index(ma_phieu)
-        self.ds_sua.pop(vi_tri)
-        self._lich_su.push(("huy", ma_phieu, vi_tri))
-        while not self._lam_lai.is_empty():
-            self._lam_lai.pop()
-        return True
+        for idx, val in enumerate(self.ds_sua):
+            if val == ma_phieu:
+                self.ds_sua.pop(idx)
+                self._lich_su.push(("huy", ma_phieu, idx))
+                self._xoa_lam_lai()
+                return True
+        return False
 
     def hoan_tac(self):
         """Bỏ thao tác gần nhất, đưa danh sách về trạng thái trước thao tác đó, trả về mã phiếu sửa.
         Không có thao tác nào thì trả None.
         Mục 4.4: đẩy bộ thao tác vừa bỏ vào _lam_lai."""
-        # HOAN_THIEN
-        
+        if self._lich_su.is_empty():
+            return None
+        op = self._lich_su.pop()
+        if op[0] == "dat":
+            _, ma_phieu = op
+            if self.ds_sua and self.ds_sua[-1] == ma_phieu:
+                self.ds_sua.pop()
+            else:
+                self.ds_sua.remove(ma_phieu)
+        elif op[0] == "huy":
+            _, ma_phieu, vi_tri = op
+            self.ds_sua.insert(vi_tri, ma_phieu)
+        self._lam_lai.push(op)
+        return ma_phieu
 
     def lam_lai(self):
         """Mục 4.4. Làm lại thao tác ở đỉnh _lam_lai trực tiếp trên ds_sua (không gọi dat_sua, huy_sua),
         đẩy chính bộ đó vào _lich_su một lần, trả về mã phiếu sửa. _lam_lai rỗng thì trả None."""
-        # HOAN_THIEN
-        pass
+        if self._lam_lai.is_empty():
+            return None
+        op = self._lam_lai.pop()
+        if op[0] == "dat":
+            _, ma_phieu = op
+            self.ds_sua.append(ma_phieu)
+        elif op[0] == "huy":
+            _, ma_phieu, vi_tri = op
+            if 0 <= vi_tri < len(self.ds_sua) and self.ds_sua[vi_tri] == ma_phieu:
+                self.ds_sua.pop(vi_tri)
+            else:
+                self.ds_sua.remove(ma_phieu)
+        self._lich_su.push(op)
+        return ma_phieu
